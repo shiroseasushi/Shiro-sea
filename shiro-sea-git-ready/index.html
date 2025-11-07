@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Shiro Sea</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="container">
+
+    <!-- HERO: only image, button inside -->
+    <div class="hero-frame">
+      <img class="hero-img" src="hero-shiro.jpg" alt="Shiro Sea Sushi" />
+      <a id="hero-order-btn" class="hero-button" href="#menu">Fazer pedido</a>
+    </div>
+
+    <!-- MENU -->
+    <section id="menu" aria-label="Nosso menu">
+      <h2 style="margin-top:28px;color:var(--brand)">Nosso menu</h2>
+      <div class="grid" id="products-list">
+        <article class="card product-card" data-id="classic-roll" data-name="Classic Roll" data-price="1200">
+          <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=1200&auto=format&fit=crop" alt="Classic Roll">
+          <h3>Classic Roll</h3>
+          <p>Atum fresco, arroz prensado e o toque secreto da casa.</p>
+          <div class="row">
+            <strong class="price">R$ 12,00</strong>
+            <button class="add-to-cart cart-btn">Adicionar</button>
+          </div>
+        </article>
+
+        <article class="card product-card" data-id="salmon-crisp" data-name="Salmon Crisp" data-price="1450">
+          <img src="https://images.unsplash.com/photo-1553621042-f6e147245754?q=80&w=1200&auto=format&fit=crop" alt="Salmon Crisp">
+          <h3>Salmon Crisp</h3>
+          <p>Salmão defumado, tempura crocante e molho cítrico.</p>
+          <div class="row">
+            <strong class="price">R$ 14,50</strong>
+            <button class="add-to-cart cart-btn">Adicionar</button>
+          </div>
+        </article>
+
+        <article class="card product-card" data-id="veggie-roll" data-name="Veggie Roll" data-price="980">
+          <img src="https://images.unsplash.com/photo-1541544741938-0af808871cc0?q=80&w=1200&auto=format&fit=crop" alt="Veggie Roll">
+          <h3>Veggie Roll</h3>
+          <p>Abacate, pepino, cenoura e toque de gergelim.</p>
+          <div class="row">
+            <strong class="price">R$ 9,80</strong>
+            <button class="add-to-cart cart-btn">Adicionar</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <div class="footer">Shiro Sea — Sushi artesanal • Entrega rápida</div>
+  </main>
+
+  <!-- CART DRAWER -->
+  <div id="cart-drawer" aria-hidden="true">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3>Seu carrinho</h3>
+      <button id="close-cart" style="background:none;border:none;color:#666;cursor:pointer">Fechar</button>
+    </div>
+    <div id="cart-items" style="margin-top:12px;max-height:320px;overflow:auto"></div>
+    <div style="margin-top:12px;border-top:1px solid #eee;padding-top:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>Total</strong><span id="cart-total">R$ 0,00</span>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:8px">
+        <button id="checkout-whatsapp" class="btn btn-primary" style="flex:1">Confirmar pelo WhatsApp</button>
+        <button id="clear-cart" class="btn" style="border:1px solid #ddd">Esvaziar</button>
+      </div>
+    </div>
+  </div>
+  <div id="cart-overlay"></div>
+
+<script>
+const PHONE_NUMBER = "5548988299808";
+const LOCALE = 'pt-BR';
+const CURRENCY = 'BRL';
+function formatCurrency(cents){
+  const value = (cents/100);
+  return value.toLocaleString(LOCALE, { style: 'currency', currency: CURRENCY });
+}
+function getCart(){ try { return JSON.parse(localStorage.getItem('shiro_cart') || '{}'); } catch(e){ return {}; } }
+function saveCart(cart){ localStorage.setItem('shiro_cart', JSON.stringify(cart)); renderCartCount(); renderCartDrawer(); }
+function addToCart(product){ const cart = getCart(); if(!cart[product.id]) cart[product.id] = { id:product.id, name:product.name, price:product.price, qty:0 }; cart[product.id].qty += 1; saveCart(cart); pulseCartButton(); }
+function removeFromCart(productId){ const cart = getCart(); if(cart[productId]){ delete cart[productId]; saveCart(cart); } }
+function changeQty(productId, delta){ const cart = getCart(); if(cart[productId]){ cart[productId].qty += delta; if(cart[productId].qty<=0) delete cart[productId]; saveCart(cart); } }
+function cartItemsArray(){ const cart = getCart(); return Object.values(cart); }
+function cartTotalCents(){ return cartItemsArray().reduce((sum,it)=> sum + (it.price * it.qty), 0); }
+function renderCartCount(){ const count = cartItemsArray().reduce((s,it)=> s + it.qty, 0); const badge = document.getElementById('hero-badge'); if(badge){ if(count>0){ badge.textContent = count; badge.classList.remove('hidden'); } else { badge.classList.add('hidden'); } } }
+function renderCartDrawer(){ const container = document.getElementById('cart-items'); container.innerHTML = ''; const items = cartItemsArray(); if(items.length===0){ container.innerHTML = '<div style="color:#666">Seu carrinho está vazio</div>'; } else { items.forEach(it=>{ const div = document.createElement('div'); div.style.display = 'flex'; div.style.justifyContent='space-between'; div.style.alignItems='center'; div.style.marginBottom='8px'; div.innerHTML = `<div style="flex:1"><div style="font-weight:700">${it.name}</div><small>${formatCurrency(it.price)}</small></div> <div style="display:flex;align-items:center;gap:6px"><button data-id="${it.id}" class="qty-minus" style="padding:6px">-</button><div>${it.qty}</div><button data-id="${it.id}" class="qty-plus" style="padding:6px">+</button></div>`; container.appendChild(div); }); } document.getElementById('cart-total').textContent = formatCurrency(cartTotalCents()); attachQtyButtons(); }
+function attachQtyButtons(){ document.querySelectorAll('.qty-plus').forEach(btn=> btn.onclick = ()=> { changeQty(btn.dataset.id,1); }); document.querySelectorAll('.qty-minus').forEach(btn=> btn.onclick = ()=> { changeQty(btn.dataset.id,-1); }); }
+function pulseCartButton(){ const btn = document.getElementById('hero-order-btn'); if(btn){ btn.animate([{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],{duration:300}); } }
+document.querySelectorAll('.add-to-cart').forEach(btn => { btn.addEventListener('click', (e)=>{ const card = e.target.closest('.product-card'); const product = { id: card.dataset.id, name: card.dataset.name, price: parseInt(card.dataset.price,10) }; addToCart(product); }); });
+document.getElementById('open-cart')?.addEventListener('click', ()=> { openCartDrawer(); }); document.getElementById('close-cart').addEventListener('click', ()=> { closeCartDrawer(); }); document.getElementById('clear-cart').addEventListener('click', ()=> { localStorage.removeItem('shiro_cart'); renderCartCount(); renderCartDrawer(); closeCartDrawer(); });
+function openCartDrawer(){ document.getElementById('cart-drawer').classList.add('open'); document.getElementById('cart-overlay').classList.add('show'); renderCartDrawer(); }
+function closeCartDrawer(){ document.getElementById('cart-drawer').classList.remove('open'); document.getElementById('cart-overlay').classList.remove('show'); }
+document.getElementById('checkout-whatsapp').addEventListener('click', ()=>{ const items = cartItemsArray(); if(items.length===0){ alert('Seu carrinho está vazio'); return; } const customerName = prompt('Nome para o pedido (opcional):','') || ''; const address = prompt('Endereço para entrega (opcional):','') || ''; const note = prompt('Alguma observação (ex.: sem cebola) (opcional):','') || ''; let message = `Pedido *Shiro Sea*%0A`; if(customerName) message += `Cliente: ${customerName}%0A`; if(address) message += `Endereço: ${address}%0A`; message += `%0A*Itens:*%0A`; items.forEach(it => { message += `- ${it.name} x${it.qty} (${formatCurrency(it.price)})%0A`; }); message += `%0A*Total:* ${formatCurrency(cartTotalCents())}%0A`; if(note) message += `%0AObservação: ${note}%0A`; message += `%0AObrigado!`; const waUrl = `https://wa.me/{PHONE}?text=${encodeURIComponent(message)}`.replace('{PHONE}', PHONE_NUMBER); window.open(waUrl, '_blank'); });
+document.addEventListener('DOMContentLoaded', ()=>{ renderCartCount(); renderCartDrawer(); const heroBtn = document.getElementById('hero-order-btn'); function updateHero(){ const count = cartItemsArray().reduce((s,it)=> s+it.qty,0); const badge = document.getElementById('hero-badge'); if(badge){ if(count>0){ badge.textContent = count; badge.classList.remove('hidden'); } else { badge.classList.add('hidden'); } } if(count>0){ heroBtn.textContent = 'Ver carrinho'; heroBtn.classList.add('hero-btn-active'); } else { heroBtn.textContent = 'Fazer pedido'; heroBtn.classList.remove('hero-btn-active'); } } updateHero(); heroBtn.addEventListener('click', (e)=>{ const count = cartItemsArray().reduce((s,it)=> s+it.qty,0); const isMobile = window.matchMedia('(max-width:767px)').matches; if(isMobile){ e.preventDefault(); openCartDrawer(); return; } if(count>0){ e.preventDefault(); openCartDrawer(); } else { e.preventDefault(); document.getElementById('menu').scrollIntoView({behavior:'smooth'}); } }); window.addEventListener('storage', ()=> updateHero()); });
+</script>
+</body>
+</html>
